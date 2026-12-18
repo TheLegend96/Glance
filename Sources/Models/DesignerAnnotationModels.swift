@@ -21,7 +21,7 @@ public enum AnnotationTool: String, CaseIterable, Identifiable {
 
     /// Everyday approachable tools shown in the primary center toolbar.
     public static var primaryToolbarTools: [AnnotationTool] {
-        [.pointer, .pan, .crop, .arrow, .text, .numberedPin, .pencil, .rectangle, .blur, .spotlight]
+        [.pointer, .crop, .arrow, .text, .numberedPin, .pencil, .rectangle, .blur, .spotlight]
     }
 
     public var icon: String {
@@ -236,6 +236,10 @@ public enum ArrowStyle: String, CaseIterable, Identifiable {
     case filledSingle = "Solid Arrow"
     case openChevron = "Thin Chevron"
     case doubleEnded = "Two-Way Arrow"
+    case blockSticker = "Sticker Block"
+    case curved3D = "Curved 3D"
+    case markerBrush = "Marker Brush"
+    case curvedBrush = "Curved Brush"
 
     public var id: String { rawValue }
 }
@@ -776,6 +780,128 @@ public enum AnnotationRenderer {
             ctx.move(to: wingL)
             ctx.addLine(to: end)
             ctx.addLine(to: wingR)
+            ctx.strokePath()
+
+        case .blockSticker:
+            let refEnd = control ?? start
+            let dir = unitDir(from: refEnd, to: end)
+            let perp = CGPoint(x: -dir.y, y: dir.x)
+            let headLen = min(len * 0.56, max(20.0, width * 3.8))
+            let neckDist = headLen * 0.85
+            let neckPt = CGPoint(x: end.x - dir.x * neckDist, y: end.y - dir.y * neckDist)
+            let wingPt = CGPoint(x: end.x - dir.x * headLen, y: end.y - dir.y * headLen)
+
+            let wTail = max(6.0, width * 1.45)
+            let wNeck = max(4.5, width * 1.15)
+            let wHead = max(13.0, width * 3.1)
+
+            let path = CGMutablePath()
+            path.move(to: CGPoint(x: start.x + perp.x * wTail, y: start.y + perp.y * wTail))
+            path.addLine(to: CGPoint(x: neckPt.x + perp.x * wNeck, y: neckPt.y + perp.y * wNeck))
+            path.addLine(to: CGPoint(x: wingPt.x + perp.x * wHead, y: wingPt.y + perp.y * wHead))
+            path.addLine(to: end)
+            path.addLine(to: CGPoint(x: wingPt.x - perp.x * wHead, y: wingPt.y - perp.y * wHead))
+            path.addLine(to: CGPoint(x: neckPt.x - perp.x * wNeck, y: neckPt.y - perp.y * wNeck))
+            path.addLine(to: CGPoint(x: start.x - perp.x * wTail, y: start.y - perp.y * wTail))
+            path.closeSubpath()
+
+            ctx.setLineJoin(.round)
+            ctx.setLineCap(.round)
+            ctx.setStrokeColor(NSColor.white.cgColor)
+            ctx.setLineWidth(max(4.0, width * 0.9))
+            ctx.addPath(path)
+            ctx.strokePath()
+
+            ctx.setShadow(offset: .zero, blur: 0, color: nil)
+            ctx.setFillColor(color.cgColor)
+            ctx.addPath(path)
+            ctx.fillPath()
+
+        case .curved3D:
+            let mid = CGPoint(x: (start.x + end.x) * 0.5, y: (start.y + end.y) * 0.5)
+            let baseDir = unitDir(from: start, to: end)
+            let basePerp = CGPoint(x: -baseDir.y, y: baseDir.x)
+            let curveCtrl = control ?? CGPoint(x: mid.x + basePerp.x * len * 0.24, y: mid.y + basePerp.y * len * 0.24)
+
+            let dir = unitDir(from: curveCtrl, to: end)
+            let perp = CGPoint(x: -dir.y, y: dir.x)
+            let headLen = min(len * 0.45, max(16.0, width * 3.4))
+            let neckPt = CGPoint(x: end.x - dir.x * headLen * 0.80, y: end.y - dir.y * headLen * 0.80)
+            let wingPt = CGPoint(x: end.x - dir.x * headLen, y: end.y - dir.y * headLen)
+
+            let wTail = max(1.0, width * 0.18)
+            let wNeck = max(4.5, width * 1.1)
+            let wHead = max(11.0, width * 2.65)
+
+            let sDir = unitDir(from: start, to: curveCtrl)
+            let sPerp = CGPoint(x: -sDir.y, y: sDir.x)
+            let mPerp = CGPoint(x: (sPerp.x + perp.x) * 0.5, y: (sPerp.y + perp.y) * 0.5)
+            let midW = (wTail + wNeck) * 0.5
+
+            let path = CGMutablePath()
+            path.move(to: CGPoint(x: start.x + sPerp.x * wTail, y: start.y + sPerp.y * wTail))
+            path.addQuadCurve(to: CGPoint(x: neckPt.x + perp.x * wNeck, y: neckPt.y + perp.y * wNeck), control: CGPoint(x: curveCtrl.x + mPerp.x * midW, y: curveCtrl.y + mPerp.y * midW))
+            path.addLine(to: CGPoint(x: wingPt.x + perp.x * wHead, y: wingPt.y + perp.y * wHead))
+            path.addLine(to: end)
+            path.addLine(to: CGPoint(x: wingPt.x - perp.x * wHead, y: wingPt.y - perp.y * wHead))
+            path.addLine(to: CGPoint(x: neckPt.x - perp.x * wNeck, y: neckPt.y - perp.y * wNeck))
+            path.addQuadCurve(to: CGPoint(x: start.x - sPerp.x * wTail, y: start.y - sPerp.y * wTail), control: CGPoint(x: curveCtrl.x - mPerp.x * midW, y: curveCtrl.y - mPerp.y * midW))
+            path.closeSubpath()
+
+            ctx.saveGState()
+            ctx.translateBy(x: 0, y: -max(2.0, width * 0.45))
+            ctx.setFillColor(color.blended(withFraction: 0.35, of: .black)?.cgColor ?? color.cgColor)
+            ctx.addPath(path)
+            ctx.fillPath()
+            ctx.restoreGState()
+
+            ctx.setFillColor(color.cgColor)
+            ctx.addPath(path)
+            ctx.fillPath()
+
+        case .markerBrush:
+            let headLen = min(len * 0.45, max(16.0, width * 3.4))
+            let endDir = unitDir(from: control ?? start, to: end)
+            let endPerp = CGPoint(x: -endDir.y, y: endDir.x)
+            let shaftEnd = CGPoint(x: end.x - endDir.x * headLen * 0.72, y: end.y - endDir.y * headLen * 0.72)
+
+            for offset in [-0.32, 0.0, 0.32] {
+                let off = CGPoint(x: endPerp.x * width * offset, y: endPerp.y * width * offset)
+                let s = CGPoint(x: start.x + off.x, y: start.y + off.y)
+                let e = CGPoint(x: shaftEnd.x + off.x * 0.7, y: shaftEnd.y + off.y * 0.7)
+                let alpha: CGFloat = offset == 0 ? 0.95 : 0.65
+                strokeShaft(start: s, end: e, control: control, width: max(1.5, width * (offset == 0 ? 0.85 : 0.45)), color: color.withAlphaComponent(alpha), in: ctx)
+            }
+            fillTriangleHead(tip: end, dir: endDir, length: headLen, halfWidth: max(8.5, width * 2.1), color: color, in: ctx)
+
+        case .curvedBrush:
+            let mid = CGPoint(x: (start.x + end.x) * 0.5, y: (start.y + end.y) * 0.5)
+            let baseDir = unitDir(from: start, to: end)
+            let basePerp = CGPoint(x: -baseDir.y, y: baseDir.x)
+            let curveCtrl = control ?? CGPoint(x: mid.x + basePerp.x * len * 0.22, y: mid.y + basePerp.y * len * 0.22)
+            let endDir = unitDir(from: curveCtrl, to: end)
+            let endPerp = CGPoint(x: -endDir.y, y: endDir.x)
+            let headLen = min(len * 0.42, max(14.0, width * 3.0))
+
+            for offset in [-0.28, 0.0, 0.28] {
+                let off = CGPoint(x: endPerp.x * width * offset, y: endPerp.y * width * offset)
+                let s = CGPoint(x: start.x + off.x * 0.6, y: start.y + off.y * 0.6)
+                let e = CGPoint(x: end.x + off.x * 0.5, y: end.y + off.y * 0.5)
+                let alpha: CGFloat = offset == 0 ? 0.95 : 0.60
+                strokeShaft(start: s, end: e, control: curveCtrl, width: max(1.5, width * (offset == 0 ? 0.85 : 0.40)), color: color.withAlphaComponent(alpha), in: ctx)
+            }
+
+            let chev = CGMutablePath()
+            let wing1 = CGPoint(x: end.x - endDir.x * headLen + endPerp.x * headLen * 0.68, y: end.y - endDir.y * headLen + endPerp.y * headLen * 0.68)
+            let wing2 = CGPoint(x: end.x - endDir.x * headLen - endPerp.x * headLen * 0.68, y: end.y - endDir.y * headLen - endPerp.y * headLen * 0.68)
+            chev.move(to: wing1)
+            chev.addLine(to: end)
+            chev.addLine(to: wing2)
+            ctx.setStrokeColor(color.cgColor)
+            ctx.setLineWidth(max(2.0, width * 0.9))
+            ctx.setLineCap(.round)
+            ctx.setLineJoin(.round)
+            ctx.addPath(chev)
             ctx.strokePath()
 
         case .doubleEnded:

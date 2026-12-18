@@ -76,6 +76,7 @@ public class ScreenOCRCoordinator: NSObject {
                 TextRecognitionService.shared.recognizeAndCopyText(from: capturedImage) { result in
                     if let result = result {
                         NSSound.beep()
+                        RecentCapturesManager.shared.recordText(result.text)
                         ToastHUDController.shared.showOCRToast(text: result.text, on: screen)
                     } else {
                         ToastHUDController.shared.showSimpleToast(message: "No text found in selection", icon: "doc.text.magnifyingglass", on: screen)

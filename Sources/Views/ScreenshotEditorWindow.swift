@@ -380,8 +380,15 @@ public final class ScreenshotEditorState: ObservableObject {
 
     public func applyArrowStyle(_ style: ArrowStyle) {
         arrowStyle = style
+        let needsBoldDefault = (style == .blockSticker || style == .curved3D)
+        if needsBoldDefault && arrowWidth < 4.5 {
+            arrowWidth = 4.5
+        }
         if let idx = selectedAnnotationIndex, idx < annotations.count, annotations[idx].tool == .arrow {
             annotations[idx].arrowStyle = style
+            if needsBoldDefault && annotations[idx].strokeWidth < 4.5 {
+                annotations[idx].strokeWidth = 4.5
+            }
             onCanvasMutated?()
         }
         onLivePropertyChanged?()
@@ -1036,6 +1043,17 @@ public struct ScreenshotEditorRootView: View {
         HStack(spacing: 12) {
             Spacer().frame(width: 72)
 
+            // App Branding: Designer Tools
+            HStack(spacing: 7) {
+                AppBrandingIcon(size: 20, cornerRadius: 5.5)
+                Text("Designer Tools")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundColor(.primary)
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
+            }
+            .padding(.trailing, 4)
+
             // Left Cluster: Export, Pin & Undo/Redo
             HStack(spacing: 4) {
                 toolbarIconButton(icon: "doc.on.doc", tooltip: "Copy image (⌘C)") {
@@ -1124,6 +1142,12 @@ public struct ScreenshotEditorRootView: View {
                         state.selectTool(.distance)
                     } label: {
                         Label("Measure Spacing (D)", systemImage: state.currentTool == .distance ? "checkmark" : "ruler")
+                    }
+                    Divider()
+                    Button {
+                        autoBlurSensitiveInfo()
+                    } label: {
+                        Label("Auto-Blur Sensitive Info", systemImage: "eye.slash")
                     }
                     if isGIFFrameExport {
                         Divider()
@@ -1330,6 +1354,73 @@ public struct ScreenshotEditorRootView: View {
             ToastHUDController.shared.showSimpleToast(message: "Saved Animated GIF to Downloads", icon: "sparkles")
         } else {
             savePNGToDownloads()
+        }
+    }
+
+    private func autoBlurSensitiveInfo() {
+        guard let img = state.image,
+              let cgImage = img.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return }
+        let logicalSize = state.imageSize
+
+        Task.detached(priority: .userInitiated) {
+            let request = VNRecognizeTextRequest()
+            request.recognitionLevel = .accurate
+            request.usesLanguageCorrection = false
+            let handler = VNImageRequestHandler(cgImage: cgImage, options: [:])
+            try? handler.perform([request])
+
+            let patterns = [
+                #"[A-Z0-9a-z._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}"#, // Email
+                #"\b(sk_(live|test)_[A-Za-z0-9]+|gh[pous]_[A-Za-z0-9]{16,}|xox[baprs]-[A-Za-z0-9-]+|AIza[0-9A-Za-z\-_]{20,})\b"#, // API keys
+                #"\bBearer\s+[A-Za-z0-9\-._~+/]+=*"#, // Bearer tokens
+                #"(?:\+?\d{1,3}[\s.-]?)?\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}"#, // Phone
+                #"\b(?:\d[ -]*?){13,19}\b"# // Card numbers
+            ]
+            let regexes = patterns.compactMap { try? NSRegularExpression(pattern: $0) }
+
+            var boxes: [CGRect] = []
+            for obs in request.results ?? [] {
+                guard let cand = obs.topCandidates(1).first else { continue }
+                let str = cand.string
+                let fullRange = NSRange(str.startIndex..<str.endIndex, in: str)
+                for rx in regexes {
+                    for match in rx.matches(in: str, range: fullRange) {
+                        if let swiftRange = Range(match.range, in: str),
+                           let box = try? cand.boundingBox(for: swiftRange)?.boundingBox {
+                            // Vision normalized coordinates have bottom-left origin; canvas uses top-left origin
+                            let x = box.minX * logicalSize.width
+                            let y = (1.0 - box.maxY) * logicalSize.height
+                            let w = box.width * logicalSize.width
+                            let h = box.height * logicalSize.height
+                            boxes.append(CGRect(x: x - 4, y: y - 3, width: w + 8, height: h + 6))
+                        }
+                    }
+                }
+            }
+
+            await MainActor.run {
+                if boxes.isEmpty {
+                    ToastHUDController.shared.showSimpleToast(
+                        message: "No sensitive info detected",
+                        icon: "checkmark.shield"
+                    )
+                } else {
+                    state.pushUndoSnapshot()
+                    for b in boxes {
+                        let ann = CanvasAnnotation(
+                            tool: .blur,
+                            startPoint: CGPoint(x: b.minX, y: b.minY),
+                            endPoint: CGPoint(x: b.maxX, y: b.maxY)
+                        )
+                        state.annotations.append(ann)
+                    }
+                    state.onCanvasMutated?()
+                    ToastHUDController.shared.showSimpleToast(
+                        message: "Blurred \(boxes.count) sensitive item\(boxes.count == 1 ? "" : "s")",
+                        icon: "eye.slash.fill"
+                    )
+                }
+            }
         }
     }
 

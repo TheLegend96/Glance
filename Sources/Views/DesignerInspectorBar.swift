@@ -843,8 +843,8 @@ public struct BackdropStudioPopover: View {
                 }
             }
         }
-        .padding(14)
-        .frame(width: 326)
+        .padding(16)
+        .frame(width: 368)
         .background(Color(nsColor: .windowBackgroundColor).opacity(0.78))
         .onAppear {
             wallpaperStore.preloadThumbnailsIfNeeded()
@@ -913,6 +913,53 @@ private struct ArrowStyleGlyph: View {
                 leftH.addLine(to: CGPoint(x: 6.5, y: midY + 3.1))
                 leftH.closeSubpath()
                 ctx.fill(leftH, with: .color(fg))
+
+            case .blockSticker:
+                var p = Path()
+                p.move(to: CGPoint(x: 3, y: midY - 3.0))
+                p.addLine(to: CGPoint(x: 11, y: midY - 2.3))
+                p.addLine(to: CGPoint(x: 10.5, y: midY - 5.2))
+                p.addLine(to: CGPoint(x: 17, y: midY))
+                p.addLine(to: CGPoint(x: 10.5, y: midY + 5.2))
+                p.addLine(to: CGPoint(x: 11, y: midY + 2.3))
+                p.addLine(to: CGPoint(x: 3, y: midY + 3.0))
+                p.closeSubpath()
+                ctx.fill(p, with: .color(fg))
+
+            case .curved3D:
+                var p = Path()
+                p.move(to: CGPoint(x: 3, y: midY + 4))
+                p.addQuadCurve(to: CGPoint(x: 13.5, y: midY - 1.5), control: CGPoint(x: 6.5, y: midY - 4))
+                ctx.stroke(p, with: .color(fg), style: StrokeStyle(lineWidth: 2.0, lineCap: .round))
+                var head = Path()
+                head.move(to: CGPoint(x: 17, y: midY - 1.5))
+                head.addLine(to: CGPoint(x: 11.5, y: midY - 4.8))
+                head.addLine(to: CGPoint(x: 12.2, y: midY + 2.0))
+                head.closeSubpath()
+                ctx.fill(head, with: .color(fg))
+
+            case .markerBrush:
+                var line = Path()
+                line.move(to: CGPoint(x: 3, y: midY + 0.5))
+                line.addLine(to: CGPoint(x: 13, y: midY - 0.5))
+                ctx.stroke(line, with: .color(fg), style: StrokeStyle(lineWidth: 2.4, lineCap: .round))
+                var head = Path()
+                head.move(to: CGPoint(x: 17, y: midY))
+                head.addLine(to: CGPoint(x: 11, y: midY - 4.2))
+                head.addLine(to: CGPoint(x: 11, y: midY + 4.2))
+                head.closeSubpath()
+                ctx.fill(head, with: .color(fg))
+
+            case .curvedBrush:
+                var p = Path()
+                p.move(to: CGPoint(x: 3, y: midY + 4.5))
+                p.addQuadCurve(to: CGPoint(x: 15.5, y: midY - 2), control: CGPoint(x: 7, y: midY - 3))
+                ctx.stroke(p, with: .color(fg), style: StrokeStyle(lineWidth: 1.8, lineCap: .round))
+                var chev = Path()
+                chev.move(to: CGPoint(x: 11.5, y: midY - 4.5))
+                chev.addLine(to: CGPoint(x: 16.2, y: midY - 2))
+                chev.addLine(to: CGPoint(x: 12.8, y: midY + 2.0))
+                ctx.stroke(chev, with: .color(fg), style: StrokeStyle(lineWidth: 1.6, lineCap: .round, lineJoin: .round))
 
                 var rightH = Path()
                 rightH.move(to: CGPoint(x: 17.5, y: midY))

@@ -2,6 +2,155 @@ import AppKit
 import SwiftUI
 import ScreenCaptureKit
 
+public enum RecentCaptureKind: String, Codable {
+    case screenshot
+    case text
+}
+
+public struct RecentCaptureItem: Identifiable, Codable {
+    public let id: UUID
+    public let kind: RecentCaptureKind
+    public let title: String
+    public let timestamp: Date
+    public let imageFilename: String?
+    public let textContent: String?
+
+    public init(id: UUID = UUID(), kind: RecentCaptureKind, title: String, timestamp: Date = Date(), imageFilename: String? = nil, textContent: String? = nil) {
+        self.id = id
+        self.kind = kind
+        self.title = title
+        self.timestamp = timestamp
+        self.imageFilename = imageFilename
+        self.textContent = textContent
+    }
+}
+
+@MainActor
+public final class RecentCapturesManager: ObservableObject {
+    public static let shared = RecentCapturesManager()
+    @Published public private(set) var items: [RecentCaptureItem] = []
+
+    private let ttlSeconds: TimeInterval = 24 * 60 * 60
+    private let maxItems = 30
+    private var imageCache: [UUID: NSImage] = [:]
+
+    private var cacheDir: URL {
+        let base = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first
+            ?? URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Library/Caches")
+        let dir = base.appendingPathComponent("com.custom.windowswitcher/RecentCaptures", isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir
+    }
+
+    private var indexURL: URL {
+        cacheDir.appendingPathComponent("index.json")
+    }
+
+    private init() {
+        loadAndPrune()
+    }
+
+    public func image(for item: RecentCaptureItem) -> NSImage? {
+        if let cached = imageCache[item.id] { return cached }
+        guard let fname = item.imageFilename else { return nil }
+        let url = cacheDir.appendingPathComponent(fname)
+        if let img = NSImage(contentsOf: url) {
+            imageCache[item.id] = img
+            return img
+        }
+        return nil
+    }
+
+    public func record(image: NSImage, title: String) {
+        pruneExpired()
+        let id = UUID()
+        let fname = "\(id.uuidString).png"
+        let fileURL = cacheDir.appendingPathComponent(fname)
+        if let tiff = image.tiffRepresentation,
+           let rep = NSBitmapImageRep(data: tiff),
+           let pngData = rep.representation(using: .png, properties: [:]) {
+            try? pngData.write(to: fileURL, options: .atomic)
+        }
+        imageCache[id] = image
+        let entry = RecentCaptureItem(id: id, kind: .screenshot, title: title, timestamp: Date(), imageFilename: fname)
+        items.insert(entry, at: 0)
+        trimAndSave()
+    }
+
+    public func recordText(_ text: String, title: String = "Text Capture") {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        pruneExpired()
+        let entry = RecentCaptureItem(kind: .text, title: title, timestamp: Date(), textContent: trimmed)
+        items.insert(entry, at: 0)
+        trimAndSave()
+    }
+
+    public func remove(_ item: RecentCaptureItem) {
+        if let fname = item.imageFilename {
+            try? FileManager.default.removeItem(at: cacheDir.appendingPathComponent(fname))
+        }
+        imageCache.removeValue(forKey: item.id)
+        items.removeAll { $0.id == item.id }
+        saveIndex()
+    }
+
+    public func clear(kind: RecentCaptureKind? = nil) {
+        let toRemove = kind == nil ? items : items.filter { $0.kind == kind }
+        for item in toRemove {
+            if let fname = item.imageFilename {
+                try? FileManager.default.removeItem(at: cacheDir.appendingPathComponent(fname))
+            }
+            imageCache.removeValue(forKey: item.id)
+        }
+        if let kind {
+            items.removeAll { $0.kind == kind }
+        } else {
+            items.removeAll()
+        }
+        saveIndex()
+    }
+
+    public func pruneExpired() {
+        let cutoff = Date().addingTimeInterval(-ttlSeconds)
+        let expired = items.filter { $0.timestamp < cutoff }
+        guard !expired.isEmpty else { return }
+        for item in expired {
+            if let fname = item.imageFilename {
+                try? FileManager.default.removeItem(at: cacheDir.appendingPathComponent(fname))
+            }
+            imageCache.removeValue(forKey: item.id)
+        }
+        items.removeAll { $0.timestamp < cutoff }
+        saveIndex()
+    }
+
+    private func trimAndSave() {
+        while items.count > maxItems {
+            let dropped = items.removeLast()
+            if let fname = dropped.imageFilename {
+                try? FileManager.default.removeItem(at: cacheDir.appendingPathComponent(fname))
+            }
+            imageCache.removeValue(forKey: dropped.id)
+        }
+        saveIndex()
+    }
+
+    private func loadAndPrune() {
+        if let data = try? Data(contentsOf: indexURL),
+           let decoded = try? JSONDecoder().decode([RecentCaptureItem].self, from: data) {
+            items = decoded
+        }
+        pruneExpired()
+    }
+
+    private func saveIndex() {
+        if let data = try? JSONEncoder().encode(items) {
+            try? data.write(to: indexURL, options: .atomic)
+        }
+    }
+}
+
 @MainActor
 public class ScreenshotCoordinator: NSObject {
     public static let shared = ScreenshotCoordinator()
@@ -292,12 +441,14 @@ public class ScreenshotCoordinator: NSObject {
         copyToClipboard(cgImage: cropped)
 
         let nsImage = NSImage(cgImage: cropped, size: rect.size)
+        RecentCapturesManager.shared.record(image: nsImage, title: "Area Capture")
 
-        if SettingsManager.shared.autoOpenEditor {
-            ScreenshotEditorWindowController.shared.show(image: nsImage, sourceRect: rect, on: screen)
-        } else {
-            ToastHUDController.shared.showSimpleToast(message: "Area screenshot copied to clipboard", icon: "camera.viewfinder", on: screen)
-        }
+        QuickScreenshotPreviewPanelController.shared.show(
+            image: nsImage,
+            sourceRect: rect,
+            hasEmbeddedShadow: false,
+            on: screen
+        )
     }
 
     private func cropFromFrozenImage(rect: NSRect, on screen: NSScreen, frozenImage: CGImage, scale: CGFloat) -> CGImage? {
@@ -368,12 +519,14 @@ public class ScreenshotCoordinator: NSObject {
     private func presentCapturedWindowResult(_ rendered: (nsImage: NSImage, cgImage: CGImage), appName: String, sourceRect: NSRect, on screen: NSScreen) {
         playCaptureSound()
         copyToClipboard(cgImage: rendered.cgImage)
+        RecentCapturesManager.shared.record(image: rendered.nsImage, title: "\(appName) Window")
 
-        if SettingsManager.shared.autoOpenEditor {
-            ScreenshotEditorWindowController.shared.show(image: rendered.nsImage, sourceRect: sourceRect, hasEmbeddedShadow: true, on: screen)
-        } else {
-            ToastHUDController.shared.showSimpleToast(message: "\(appName) captured with shadow", icon: "macwindow.badge.plus", on: screen)
-        }
+        QuickScreenshotPreviewPanelController.shared.show(
+            image: rendered.nsImage,
+            sourceRect: sourceRect,
+            hasEmbeddedShadow: true,
+            on: screen
+        )
     }
 
     private static func applyCornerMaskIfNeeded(to cgImage: CGImage, size: CGSize, scale: CGFloat) -> CGImage? {

@@ -313,13 +313,40 @@ public class AppDelegate: NSObject, NSApplicationDelegate {
 
         let menu = NSMenu()
         menu.addItem(NSMenuItem(title: "Trigger Switcher", action: #selector(triggerSwitcher), keyEquivalent: ""))
+
+        menu.addItem(NSMenuItem.separator())
+
+        // Capture Submenu
+        let captureRoot = NSMenuItem(title: "Capture", action: nil, keyEquivalent: "")
+        let captureMenu = NSMenu(title: "Capture")
+
+        let areaItem = NSMenuItem(title: "Area & Window Capture", action: #selector(startAreaCaptureAction), keyEquivalent: "s")
+        areaItem.keyEquivalentModifierMask = [.option]
+        captureMenu.addItem(areaItem)
+
+        let activeWinItem = NSMenuItem(title: "Capture Active Window", action: #selector(captureActiveWindowAction), keyEquivalent: "s")
+        activeWinItem.keyEquivalentModifierMask = [.option, .shift]
+        captureMenu.addItem(activeWinItem)
+
+        let scrollItem = NSMenuItem(title: "Scrolling Capture...", action: #selector(startScrollingCaptureAction), keyEquivalent: "")
+        captureMenu.addItem(scrollItem)
+
+        captureMenu.addItem(NSMenuItem.separator())
+
         let ocrItem = NSMenuItem(title: "Capture Text from Screen...", action: #selector(captureTextFromScreen), keyEquivalent: "w")
         ocrItem.keyEquivalentModifierMask = [.option]
-        menu.addItem(ocrItem)
+        captureMenu.addItem(ocrItem)
+
+        captureRoot.submenu = captureMenu
+        menu.addItem(captureRoot)
+
+        // Recent Captures Window
+        menu.addItem(NSMenuItem(title: "Recent Captures...", action: #selector(openRecentCapturesAction), keyEquivalent: ""))
+
         menu.addItem(NSMenuItem.separator())
+        menu.addItem(NSMenuItem(title: "Settings...", action: #selector(openSettings), keyEquivalent: ","))
         menu.addItem(NSMenuItem(title: "Check for Updates...", action: #selector(checkForUpdatesAction), keyEquivalent: "u"))
         menu.addItem(NSMenuItem(title: "Welcome & Setup Guide...", action: #selector(openOnboarding), keyEquivalent: ""))
-        menu.addItem(NSMenuItem(title: "Preferences...", action: #selector(openSettings), keyEquivalent: ","))
         menu.addItem(NSMenuItem.separator())
         menu.addItem(NSMenuItem(title: "Quit Window Switcher", action: #selector(quitApp), keyEquivalent: "q"))
 
@@ -453,6 +480,22 @@ public class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc public func triggerSwitcher() {
         SwitcherState.shared.show()
+    }
+
+    @objc public func startAreaCaptureAction() {
+        ScreenshotCoordinator.shared.startAreaCapture()
+    }
+
+    @objc public func captureActiveWindowAction() {
+        ScreenshotCoordinator.shared.captureActiveWindow()
+    }
+
+    @objc public func startScrollingCaptureAction() {
+        ScrollingCaptureManager.shared.start()
+    }
+
+    @objc public func openRecentCapturesAction() {
+        RecentCapturesWindowController.shared.show()
     }
 
     @objc public func captureTextFromScreen() {
