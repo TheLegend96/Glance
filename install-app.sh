@@ -8,7 +8,7 @@ set -e
 
 echo "🪟 Installing Window Switcher for macOS..."
 
-REPO="TheLegend96/WindowSwitcher"
+REPO="TheLegend96/Glance"
 DOWNLOAD_URL="https://github.com/$REPO/releases/latest/download/WindowSwitcher.dmg"
 TEMP_DMG="/tmp/WindowSwitcher.dmg"
 MOUNT_DIR="/tmp/WindowSwitcher_Mount"

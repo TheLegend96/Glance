@@ -71,6 +71,7 @@ public enum ScreenPlacement: String, CaseIterable, Identifiable {
 public enum ShortcutTrigger: String, CaseIterable, Identifiable {
     case optionTab = "⌥ Option + Tab"
     case commandTab = "⌘ Command + Tab"
+    case custom = "Custom Shortcut"
 
     public var id: String { rawValue }
 }
@@ -148,8 +149,18 @@ public class SettingsManager: ObservableObject {
     }
 
     // MARK: - Controls & Filtering
+    @Published public var switcherEnabled: Bool {
+        didSet { defaults.set(switcherEnabled, forKey: "switcherEnabled") }
+    }
     @Published public var primaryShortcut: ShortcutTrigger {
         didSet { defaults.set(primaryShortcut.rawValue, forKey: "primaryShortcut") }
+    }
+    @Published public var customSwitcherKeyCombination: KeyCombination {
+        didSet {
+            if let data = try? JSONEncoder().encode(customSwitcherKeyCombination) {
+                defaults.set(data, forKey: "customSwitcherKeyCombination")
+            }
+        }
     }
     @Published public var ocrKeyCombination: KeyCombination {
         didSet {
@@ -319,8 +330,16 @@ public class SettingsManager: ObservableObject {
         self.screenPlacement = ScreenPlacement(rawValue: screenStr) ?? .activeScreen
         self.animationsEnabled = defaults.object(forKey: "animationsEnabled") == nil ? true : defaults.bool(forKey: "animationsEnabled")
 
+        self.switcherEnabled = defaults.object(forKey: "switcherEnabled") == nil ? true : defaults.bool(forKey: "switcherEnabled")
         let shortcutStr = defaults.string(forKey: "primaryShortcut") ?? ShortcutTrigger.commandTab.rawValue
         self.primaryShortcut = ShortcutTrigger(rawValue: shortcutStr) ?? .commandTab
+        if let data = defaults.data(forKey: "customSwitcherKeyCombination"),
+           let combo = try? JSONDecoder().decode(KeyCombination.self, from: data) {
+            self.customSwitcherKeyCombination = combo
+        } else {
+            // Default custom shortcut: Control + Tab
+            self.customSwitcherKeyCombination = KeyCombination(keyCode: 48, modifiers: NSEvent.ModifierFlags.control.rawValue)
+        }
         self.secondaryShortcut = defaults.string(forKey: "secondaryShortcut") ?? "⌥ + `"
 
         if let data = defaults.data(forKey: "screenshotKeyCombination"),

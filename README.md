@@ -2,16 +2,16 @@
   <img src="docs/images/app-icon.png" width="128" height="128" alt="Window Switcher" />
 </p>
 
-<h1 align="center">Window Switcher for macOS</h1>
+<h1 align="center">Glance for macOS</h1>
 
 <p align="center">
-  <strong>Jump straight to any open window — not just the app.</strong><br>
-  Live previews, fast keyboard switching, and clean screenshot tools designed to feel right at home on your Mac.
+  <strong>A Mac utility tool for power users.</strong><br>
+  Capture, frame, scroll-stitch, extract text, and jump straight to any open window — all offline on your Mac.
 </p>
 
 <p align="center">
-  <a href="https://github.com/TheLegend96/WindowSwitcher/releases/latest">
-    <img src="https://img.shields.io/github/v/release/TheLegend96/WindowSwitcher?color=0A84FF&label=Download%20for%20Mac" alt="Download Latest Release" />
+  <a href="https://github.com/TheLegend96/Glance/releases/latest">
+    <img src="https://img.shields.io/github/v/release/TheLegend96/Glance?color=0A84FF&label=Download%20for%20Mac" alt="Download Latest Release" />
   </a>
   <img src="https://img.shields.io/badge/macOS-14%2B-1D1D1F?logo=apple" alt="macOS 14+" />
   <img src="https://img.shields.io/badge/Apple%20Silicon-Native-0A84FF" alt="Apple Silicon" />
@@ -72,7 +72,7 @@ Because Window Switcher is free and open-source outside the Mac App Store, macOS
   <img src="docs/images/install-guide.png" width="880" alt="4-step macOS installation guide: drag to Applications, click Done, Open Anyway in Privacy & Security, and turn on Accessibility and Screen Recording switches" />
 </p>
 
-1. **[Download WindowSwitcher.dmg](https://github.com/TheLegend96/WindowSwitcher/releases/latest)**, open it, drag **WindowSwitcher.app** into **Applications**, and double-click it to launch.
+1. **[Download Glance (WindowSwitcher.dmg)](https://github.com/TheLegend96/Glance/releases/latest)**, open it, drag **WindowSwitcher.app** into **Applications**, and double-click it to launch.
 2. When macOS says it could not verify the app, click **`Done`** *(do not click Move to Trash)*.
 3. Open **System Settings → Privacy & Security**, scroll down to **Security**, click **`Open Anyway`**, and confirm with Touch ID or your Mac password.
 4. Still in **System Settings → Privacy & Security**, turn on the **WindowSwitcher** switch under both:
@@ -84,7 +84,7 @@ Because Window Switcher is free and open-source outside the Mac App Store, macOS
 
 Install automatically into `/Applications`:
 ```bash
-curl -fsSL https://raw.githubusercontent.com/TheLegend96/WindowSwitcher/main/install-app.sh | bash
+curl -fsSL https://raw.githubusercontent.com/TheLegend96/Glance/main/install-app.sh | bash
 ```
 
 Or clear Gatekeeper quarantine manually after dragging the app:
@@ -156,8 +156,8 @@ Fine-tune shortcuts, glass translucency, card sizing, app exclusions, and automa
 Requires Xcode Command Line Tools (`xcode-select --install`).
 
 ```bash
-git clone https://github.com/TheLegend96/WindowSwitcher.git
-cd WindowSwitcher
+git clone https://github.com/TheLegend96/Glance.git
+cd Glance
 ./build.sh
 ./install.sh
 ```

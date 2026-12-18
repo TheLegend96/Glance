@@ -348,7 +348,7 @@ public class AppDelegate: NSObject, NSApplicationDelegate {
         menu.addItem(NSMenuItem(title: "Check for Updates...", action: #selector(checkForUpdatesAction), keyEquivalent: "u"))
         menu.addItem(NSMenuItem(title: "Welcome & Setup Guide...", action: #selector(openOnboarding), keyEquivalent: ""))
         menu.addItem(NSMenuItem.separator())
-        menu.addItem(NSMenuItem(title: "Quit Window Switcher", action: #selector(quitApp), keyEquivalent: "q"))
+        menu.addItem(NSMenuItem(title: "Quit Glance", action: #selector(quitApp), keyEquivalent: "q"))
 
         item.menu = menu
         self.statusItem = item
@@ -519,7 +519,7 @@ public class AppDelegate: NSObject, NSApplicationDelegate {
                 defer: false
             )
             window.center()
-            window.title = "Welcome to Window Switcher"
+            window.title = "Welcome to Glance"
             window.titlebarAppearsTransparent = true
             window.titleVisibility = .hidden
             window.isReleasedWhenClosed = false
@@ -547,7 +547,7 @@ public class AppDelegate: NSObject, NSApplicationDelegate {
             )
             window.minSize = NSSize(width: 780, height: 560)
             window.center()
-            window.title = "Window Switcher Preferences"
+            window.title = "Glance Settings"
             window.titlebarAppearsTransparent = true
             window.titleVisibility = .hidden
             window.titlebarSeparatorStyle = .none

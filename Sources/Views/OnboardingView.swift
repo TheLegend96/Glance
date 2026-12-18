@@ -22,10 +22,10 @@ public struct OnboardingView: View {
                     .padding(.top, 36)
 
                 VStack(spacing: 5) {
-                    Text("Welcome to Window Switcher")
+                    Text("Welcome to Glance")
                         .font(.system(size: 21, weight: .bold))
 
-                    Text("Switch between individual windows on macOS with live 60 FPS previews and fluid keyboard control.")
+                    Text("A Mac utility tool for power users — capture, frame, copy text, and switch windows fast.")
                         .font(.system(size: 13))
                         .foregroundColor(.secondary)
                         .multilineTextAlignment(.center)

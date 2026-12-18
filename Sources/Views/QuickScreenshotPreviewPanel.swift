@@ -100,7 +100,7 @@ public final class QuickScreenshotPreviewPanelController {
 
         let formatter = DateFormatter()
         formatter.dateFormat = "yyyy-MM-dd 'at' HH.mm.ss"
-        let filename = "WindowSwitcher \(formatter.string(from: Date())).png"
+        let filename = "Glance \(formatter.string(from: Date())).png"
         let destURL = downloads.appendingPathComponent(filename)
 
         do {

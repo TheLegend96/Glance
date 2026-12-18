@@ -1,11 +1,11 @@
 cask "window-switcher" do
-  version "1.1.2"
-  sha256 "881182aa8ca4c6f171cb4e237d0e7dd40135a064b3ce961ba3c7812c36d404ba"
+  version "1.1.3"
+  sha256 "791a10ad56414b1289e5975bd89f26c834058640b0d89d8e42ec37b6a76984c7"
 
-  url "https://github.com/TheLegend96/WindowSwitcher/releases/download/v#{version}/WindowSwitcher.dmg"
-  name "Window Switcher"
-  desc "Fast, elegant individual window switcher for macOS"
-  homepage "https://github.com/TheLegend96/WindowSwitcher"
+  url "https://github.com/TheLegend96/Glance/releases/download/v#{version}/WindowSwitcher.dmg"
+  name "Glance"
+  desc "A Mac utility tool for power users — capture, frame, and switch fast"
+  homepage "https://github.com/TheLegend96/Glance"
 
   livecheck do
     url :url

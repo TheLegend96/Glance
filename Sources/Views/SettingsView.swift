@@ -5,48 +5,38 @@ import UniformTypeIdentifiers
 // MARK: - Settings Navigation Tabs
 
 public enum SettingsTab: String, CaseIterable, Identifiable {
-    case screenshots = "Screenshots"
-    case designerTools = "Designer Tools"
+    case capture = "Capture & Studio"
     case switcher = "Switcher"
-    case appearance = "Appearance"
     case apps = "Apps & Rules"
     case general = "General"
-    case privacy = "Privacy"
     case about = "About"
 
     public var id: String { rawValue }
 
     public var icon: String {
         switch self {
-        case .screenshots: return "camera.viewfinder"
-        case .designerTools: return "ruler.fill"
         case .switcher: return "macwindow.on.rectangle"
-        case .appearance: return "paintbrush.fill"
+        case .capture: return "camera.viewfinder"
         case .apps: return "square.grid.2x2.fill"
         case .general: return "gearshape.fill"
-        case .privacy: return "lock.fill"
         case .about: return "info.circle.fill"
         }
     }
 
     public var badgeColor: Color {
         switch self {
-        case .screenshots: return Color(red: 0.039, green: 0.518, blue: 1.0)    // System Blue
-        case .designerTools: return Color(red: 1.0, green: 0.584, blue: 0.0)    // System Orange
         case .switcher: return Color(red: 0.369, green: 0.361, blue: 0.902)     // System Indigo
-        case .appearance: return Color(red: 1.0, green: 0.216, blue: 0.373)     // System Rose
+        case .capture: return Color(red: 0.039, green: 0.518, blue: 1.0)        // System Blue
         case .apps: return Color(red: 0.188, green: 0.820, blue: 0.345)         // System Green
         case .general: return Color(red: 0.431, green: 0.431, blue: 0.451)      // System Slate
-        case .privacy: return Color(red: 1.0, green: 0.231, blue: 0.188)        // System Red
         case .about: return Color(red: 0.557, green: 0.557, blue: 0.576)        // System Gray
         }
     }
 
     public var groupIndex: Int {
         switch self {
-        case .screenshots, .designerTools: return 0
-        case .switcher, .appearance, .apps: return 1
-        case .general, .privacy, .about: return 2
+        case .switcher, .capture, .apps: return 0
+        case .general, .about: return 1
         }
     }
 }
@@ -71,25 +61,26 @@ private struct SettingsSearchItem: Identifiable {
 }
 
 private let allSearchItems: [SettingsSearchItem] = [
-    SettingsSearchItem(title: "Area & window capture shortcut", subtitle: "Freeze all displays and drag a box or click a window", keywords: "screenshot option capture freeze shadow", tab: .screenshots),
-    SettingsSearchItem(title: "Capture active window shortcut", subtitle: "Snap the frontmost window immediately with elevation shadow", keywords: "window capture active shadow", tab: .screenshots),
-    SettingsSearchItem(title: "Screen text recognition (OCR)", subtitle: "Copy detected text directly from any frozen region", keywords: "ocr extract copy text", tab: .screenshots),
-    SettingsSearchItem(title: "Auto-open Designer Studio", subtitle: "Launch the canvas editor right after capture", keywords: "editor studio canvas workflow", tab: .screenshots),
-    SettingsSearchItem(title: "Play camera shutter sound", subtitle: "Play audio feedback on capture", keywords: "sound audio shutter", tab: .screenshots),
+    SettingsSearchItem(title: "Area & window capture shortcut", subtitle: "Freeze all displays and drag a box or click a window", keywords: "screenshot option capture freeze shadow", tab: .capture),
+    SettingsSearchItem(title: "Capture active window shortcut", subtitle: "Snap the frontmost window immediately with elevation shadow", keywords: "window capture active shadow", tab: .capture),
+    SettingsSearchItem(title: "Screen text recognition (OCR)", subtitle: "Copy detected text directly from any frozen region", keywords: "ocr extract copy text", tab: .capture),
+    SettingsSearchItem(title: "Auto-open Designer Studio", subtitle: "Launch the canvas editor right after capture", keywords: "editor studio canvas workflow", tab: .capture),
+    SettingsSearchItem(title: "Play camera shutter sound", subtitle: "Play audio feedback on capture", keywords: "sound audio shutter", tab: .capture),
 
-    SettingsSearchItem(title: "Smart distance & edge snapping", subtitle: "Snap vertical and horizontal rulers to UI edges", keywords: "ruler dimension snap measure distance", tab: .designerTools),
-    SettingsSearchItem(title: "Spacing grid audit unit", subtitle: "Flag spacings off the 4 px or 8 px layout grid", keywords: "4px 8px grid rhythm audit spacing", tab: .designerTools),
-    SettingsSearchItem(title: "Studio keyboard shortcuts", subtitle: "Keys for Select, Ruler, Arrow, Text, Rectangle, Undo", keywords: "shortcuts keys arrow text rectangle undo", tab: .designerTools),
+    SettingsSearchItem(title: "Smart distance & edge snapping", subtitle: "Snap vertical and horizontal rulers to UI edges", keywords: "ruler dimension snap measure distance", tab: .capture),
+    SettingsSearchItem(title: "Spacing grid audit unit", subtitle: "Flag spacings off the 4 px or 8 px layout grid", keywords: "4px 8px grid rhythm audit spacing", tab: .capture),
+    SettingsSearchItem(title: "Studio keyboard shortcuts", subtitle: "Keys for Select, Ruler, Arrow, Text, Rectangle, Undo", keywords: "shortcuts keys arrow text rectangle undo", tab: .capture),
 
-    SettingsSearchItem(title: "Switcher activation shortcut", subtitle: "Bind Option+Tab or replace macOS Command+Tab", keywords: "command option tab shortcut hotkey trigger", tab: .switcher),
+    SettingsSearchItem(title: "Enable Window Switcher", subtitle: "Turn window switching on or off completely", keywords: "enable disable switcher toggle on off", tab: .switcher),
+    SettingsSearchItem(title: "Switcher activation shortcut", subtitle: "Bind Option+Tab, Command+Tab, or a Custom Shortcut", keywords: "command option tab custom shortcut hotkey trigger", tab: .switcher),
     SettingsSearchItem(title: "After releasing modifier", subtitle: "Focus window immediately or keep HUD open", keywords: "release focus hold keep open", tab: .switcher),
     SettingsSearchItem(title: "Applications & Spaces scope", subtitle: "Filter windows across all apps or current active Space", keywords: "filter spaces screens active apps", tab: .switcher),
     SettingsSearchItem(title: "Included window states", subtitle: "Minimized, hidden, fullscreen, or windowless apps", keywords: "minimized hidden fullscreen no windows", tab: .switcher),
 
-    SettingsSearchItem(title: "Live switcher layout style", subtitle: "Thumbnails, App Icons, Window Titles, or Compact Cards", keywords: "thumbnails icons titles compact cards bento command tab", tab: .appearance),
-    SettingsSearchItem(title: "Tile size & color appearance", subtitle: "Small, Medium, or Large in System, Light, or Dark", keywords: "size small medium large theme light dark system", tab: .appearance),
-    SettingsSearchItem(title: "Accent highlight color", subtitle: "Customize selection border tint or hex code", keywords: "color accent hex ring highlight", tab: .appearance),
-    SettingsSearchItem(title: "HUD curvature, border & shadow", subtitle: "Corner radius, specular stroke, and drop shadow depth", keywords: "corner radius border shadow depth elevation", tab: .appearance),
+    SettingsSearchItem(title: "Live switcher layout style", subtitle: "Thumbnails, App Icons, Window Titles, or Compact Cards", keywords: "thumbnails icons titles compact cards bento command tab", tab: .switcher),
+    SettingsSearchItem(title: "Tile size & color appearance", subtitle: "Small, Medium, or Large in System, Light, or Dark", keywords: "size small medium large theme light dark system", tab: .switcher),
+    SettingsSearchItem(title: "Accent highlight color", subtitle: "Customize selection border tint or hex code", keywords: "color accent hex ring highlight", tab: .switcher),
+    SettingsSearchItem(title: "HUD curvature, border & shadow", subtitle: "Corner radius, specular stroke, and drop shadow depth", keywords: "corner radius border shadow depth elevation", tab: .switcher),
 
     SettingsSearchItem(title: "Excluded apps & pass-through rules", subtitle: "Hide specific apps or bypass shortcuts in full-screen apps", keywords: "exclude ignore rules game vm pass through finder", tab: .apps),
 
@@ -98,8 +89,8 @@ private let allSearchItems: [SettingsSearchItem] = [
     SettingsSearchItem(title: "Software updates & beta channel", subtitle: "Check schedule and pre-release GitHub builds", keywords: "update version check github beta daily", tab: .general),
     SettingsSearchItem(title: "Backup, export & import settings", subtitle: "Save preferences to JSON or restore from another Mac", keywords: "backup export import json reset", tab: .general),
 
-    SettingsSearchItem(title: "Accessibility & Screen Recording", subtitle: "Verify required macOS privacy permissions", keywords: "permissions accessibility screen recording privacy lock", tab: .privacy),
-    SettingsSearchItem(title: "About Window Switcher", subtitle: "Version, build info, source code, releases, and updates", keywords: "about version github release build source code", tab: .about)
+    SettingsSearchItem(title: "Accessibility & Screen Recording", subtitle: "Verify required macOS privacy permissions", keywords: "permissions accessibility screen recording privacy lock", tab: .general),
+    SettingsSearchItem(title: "About Glance", subtitle: "Version, build info, source code, releases, and updates", keywords: "about version github release build source code glance", tab: .about)
 ]
 
 // MARK: - Observable UI State (Zero @State macro usage for CLI builds)
@@ -107,7 +98,7 @@ private let allSearchItems: [SettingsSearchItem] = [
 public final class SettingsUIState: ObservableObject {
     public static let shared = SettingsUIState()
 
-    @Published public var selectedTab: SettingsTab = .screenshots
+    @Published public var selectedTab: SettingsTab = .capture
     @Published public var searchQuery: String = ""
 
     // Interactive preview stage state
@@ -493,7 +484,7 @@ public struct SettingsView: View {
 
                 Spacer(minLength: 0)
 
-                if tab == .privacy && (!permissions.hasAccessibility || !permissions.hasScreenRecording) {
+                if tab == .general && (!permissions.hasAccessibility || !permissions.hasScreenRecording) {
                     Circle()
                         .fill(Color.orange)
                         .frame(width: 6, height: 6)
@@ -538,7 +529,7 @@ public struct SettingsView: View {
 
             if !trimmedQuery.isEmpty {
                 glassPillButton("Clear search", action: { uiState.searchQuery = "" })
-            } else if uiState.selectedTab == .screenshots {
+            } else if uiState.selectedTab == .capture {
                 Button(action: { ScreenshotCoordinator.shared.startAreaCapture() }) {
                     HStack(spacing: 5) {
                         Image(systemName: "camera.viewfinder")
@@ -599,13 +590,10 @@ public struct SettingsView: View {
             ScrollView(.vertical, showsIndicators: true) {
                 Group {
                     switch uiState.selectedTab {
-                    case .screenshots: screenshotsPane
-                    case .designerTools: designerToolsPane
-                    case .switcher: switcherPane
-                    case .appearance: appearancePane
+                    case .switcher: unifiedSwitcherPane
+                    case .capture: captureAndStudioPane
                     case .apps: appsPane
-                    case .general: generalPane
-                    case .privacy: privacyPane
+                    case .general: unifiedGeneralPane
                     case .about: aboutPane
                     }
                 }
@@ -982,6 +970,39 @@ public struct SettingsView: View {
         .padding(.vertical, 10)
     }
 
+    // MARK: - Consolidated Panes
+
+    private var captureAndStudioPane: some View {
+        VStack(alignment: .leading, spacing: 24) {
+            screenshotsPane
+            designerToolsPane
+        }
+    }
+
+    private var unifiedSwitcherPane: some View {
+        VStack(alignment: .leading, spacing: 22) {
+            glassCard {
+                toggleRow(
+                    title: "Enable Window Switcher",
+                    subtitle: "Turn off if you only want to use Glance for Capture & Studio.",
+                    isOn: $settings.switcherEnabled
+                )
+            }
+
+            if settings.switcherEnabled {
+                switcherPane
+                appearancePane
+            }
+        }
+    }
+
+    private var unifiedGeneralPane: some View {
+        VStack(alignment: .leading, spacing: 24) {
+            generalPane
+            privacyPane
+        }
+    }
+
     // MARK: - 3. Switcher Pane
 
     private var switcherPane: some View {
@@ -1003,6 +1024,32 @@ public struct SettingsView: View {
                         title: "Option + Tab",
                         subtitle: "Run alongside stock macOS Command-Tab"
                     )
+
+                    triggerCard(
+                        trigger: .custom,
+                        keys: settings.customSwitcherKeyCombination.displayString,
+                        title: "Custom Shortcut",
+                        subtitle: "Bind any hotkey you prefer"
+                    )
+                }
+
+                if settings.primaryShortcut == .custom {
+                    glassCard {
+                        HStack(spacing: 12) {
+                            rowLabel(
+                                title: "Custom switcher shortcut",
+                                subtitle: "Click the pill and press your preferred modifier + key combination."
+                            )
+                            Spacer(minLength: 8)
+                            ShortcutRecorderField(
+                                targetId: "customSwitcher",
+                                keyCombination: $settings.customSwitcherKeyCombination,
+                                defaultCombination: KeyCombination(keyCode: 48, modifiers: NSEvent.ModifierFlags.control.rawValue)
+                            )
+                        }
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 11)
+                    }
                 }
 
                 glassCard {
@@ -2069,11 +2116,11 @@ public struct SettingsView: View {
                     .shadow(color: Color.black.opacity(colorScheme == .dark ? 0.30 : 0.10), radius: 8, y: 3)
 
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("Window Switcher")
+                    Text("Glance")
                         .font(.system(size: 26, weight: .bold))
                         .foregroundColor(.primary)
 
-                    Text("Faster window switching & frozen-frame studio for macOS")
+                    Text("A Mac utility tool for power users — capture, frame, and switch fast.")
                         .font(.system(size: 13.5))
                         .foregroundColor(.secondary)
 
@@ -2114,7 +2161,7 @@ public struct SettingsView: View {
 
                         Button(action: {
                             NSPasteboard.general.clearContents()
-                            NSPasteboard.general.setString("Window Switcher \(buildString)", forType: .string)
+                            NSPasteboard.general.setString("Glance \(buildString)", forType: .string)
                             uiState.flashCopiedBuild()
                         }) {
                             Image(systemName: uiState.copiedBuildInfo ? "checkmark" : "doc.on.doc")
@@ -2137,25 +2184,25 @@ public struct SettingsView: View {
                     id: "source",
                     symbol: "chevron.left.forwardslash.chevron.right",
                     title: "Source Code",
-                    url: "https://github.com/TheLegend96/WindowSwitcher"
+                    url: "https://github.com/TheLegend96/Glance"
                 )
                 aboutBentoCard(
                     id: "issue",
                     symbol: "exclamationmark.bubble.fill",
                     title: "Report an Issue",
-                    url: "https://github.com/TheLegend96/WindowSwitcher/issues"
+                    url: "https://github.com/TheLegend96/Glance/issues"
                 )
                 aboutBentoCard(
                     id: "releases",
                     symbol: "shippingbox.fill",
                     title: "Releases",
-                    url: "https://github.com/TheLegend96/WindowSwitcher/releases"
+                    url: "https://github.com/TheLegend96/Glance/releases"
                 )
             }
 
             Spacer().frame(height: 28)
 
-            Text("© 2026 Window Switcher")
+            Text("© 2026 Glance")
                 .font(.system(size: 11.5))
                 .foregroundColor(.secondary.opacity(0.75))
         }

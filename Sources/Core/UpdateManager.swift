@@ -51,7 +51,7 @@ public class UpdateManager: NSObject, ObservableObject, URLSessionDownloadDelega
 
     // Configurable repo slug
     @Published public var repoOwner: String = "TheLegend96"
-    @Published public var repoName: String = "WindowSwitcher"
+    @Published public var repoName: String = "Glance"
 
     @Published public var status: UpdateStatus = .idle
     @Published public var downloadProgress: Double = 0.0
