@@ -12,6 +12,7 @@ public final class ScrollingCaptureManager {
     private var shouldStop = false
     private var localEscMonitor: Any?
     private var globalEscMonitor: Any?
+    private let hudState = ScrollingHUDState()
 
     private init() {}
 
@@ -91,30 +92,9 @@ public final class ScrollingCaptureManager {
         p.backgroundColor = .clear
         p.hasShadow = true
 
-        let hudView = HStack(spacing: 10) {
-            ProgressView()
-                .scaleEffect(0.65)
-                .frame(width: 16, height: 16)
-            Text("Scrolling...")
-                .font(.system(size: 12.5, weight: .medium))
-                .foregroundColor(.white)
-            Spacer()
-            Button("Done") {
-                ScrollingCaptureManager.shared.stopEarly()
-            }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.small)
+        let hudView = ScrollingProgressHUDView(state: hudState) {
+            ScrollingCaptureManager.shared.stopEarly()
         }
-        .padding(.horizontal, 14)
-        .frame(width: size.width, height: size.height)
-        .background(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(Color(white: 0.12).opacity(0.90))
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .stroke(Color.white.opacity(0.16), lineWidth: 0.8)
-        )
 
         p.contentView = NSHostingView(rootView: hudView)
         p.orderFrontRegardless()
@@ -128,6 +108,7 @@ public final class ScrollingCaptureManager {
         }
         isCapturing = true
         shouldStop = false
+        hudState.frameCount = 0
         showProgressHUD(on: screen)
 
         let scale = screen.backingScaleFactor
@@ -142,27 +123,32 @@ public final class ScrollingCaptureManager {
         let scrollPoint = CGPoint(x: quartzRect.midX, y: quartzRect.midY)
 
         Task {
-            var frames: [CGImage] = []
+            var captured: [(image: CGImage, overlapWithPrev: Int)] = []
             let maxFrames = 24
 
             // Move cursor into the selected scrollable region so scroll events target it reliably
             CGWarpMouseCursorPosition(scrollPoint)
-            try? await Task.sleep(nanoseconds: 100_000_000)
+            try? await Task.sleep(nanoseconds: 120_000_000)
 
             for step in 0..<maxFrames {
                 if shouldStop { break }
 
                 if let img = await captureRegion(quartzRect: quartzRect, screen: screen, scale: scale) {
-                    if let prev = frames.last {
+                    if let prev = captured.last?.image {
                         if Self.imagesAreNearlyIdentical(prev, img) {
                             break // Reached bottom of scroll area
                         }
                         let overlap = Self.findVerticalOverlap(top: prev, bottom: img)
-                        if overlap >= Int(Double(img.height) * 0.92) {
+                        if overlap >= Int(Double(img.height) * 0.94) {
                             break // Page barely moved
                         }
+                        captured.append((img, overlap))
+                    } else {
+                        captured.append((img, 0))
                     }
-                    frames.append(img)
+                    await MainActor.run {
+                        self.hudState.frameCount = captured.count
+                    }
                 }
 
                 if step < maxFrames - 1 && !shouldStop {
@@ -181,7 +167,7 @@ public final class ScrollingCaptureManager {
                 }
             }
 
-            let stitched = Self.stitchVertically(frames: frames)
+            let stitched = Self.stitchVertically(segments: captured)
             await MainActor.run {
                 self.cleanup()
                 guard let finalCG = stitched else {
@@ -253,19 +239,24 @@ public final class ScrollingCaptureManager {
         return Double(totalDiff) / Double(samples) < 2.0
     }
 
-    private static func stitchVertically(frames: [CGImage]) -> CGImage? {
-        guard let first = frames.first else { return nil }
-        if frames.count == 1 { return first }
+    public static func stitchVertically(segments: [(image: CGImage, overlapWithPrev: Int)]) -> CGImage? {
+        guard let first = segments.first?.image else { return nil }
+        if segments.count == 1 { return first }
 
         let w = first.width
         var totalHeight = first.height
-        var offsets: [Int] = [0]
+        var drawPlans: [(crop: CGImage, yFromTop: Int)] = [(first, 0)]
 
-        for i in 1..<frames.count {
-            let overlap = findVerticalOverlap(top: frames[i - 1], bottom: frames[i])
-            let added = max(0, frames[i].height - overlap)
-            offsets.append(totalHeight - overlap)
-            totalHeight += added
+        for i in 1..<segments.count {
+            let img = segments[i].image
+            let overlap = max(0, min(img.height - 1, segments[i].overlapWithPrev))
+            let newH = img.height - overlap
+            guard newH > 0 else { continue }
+            // Crop only the newly revealed bottom portion (y in CGImage top-down pixel coordinates)
+            if let cropped = img.cropping(to: CGRect(x: 0, y: overlap, width: img.width, height: newH)) {
+                drawPlans.append((cropped, totalHeight))
+                totalHeight += newH
+            }
         }
 
         let cs = CGColorSpaceCreateDeviceRGB()
@@ -279,16 +270,14 @@ public final class ScrollingCaptureManager {
             bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue
         ) else { return first }
 
-        // CGContext origin is bottom-left; draw frames from top down
-        for (idx, frame) in frames.enumerated() {
-            let yFromTop = offsets[idx]
-            let cgY = totalHeight - yFromTop - frame.height
-            ctx.draw(frame, in: CGRect(x: 0, y: cgY, width: w, height: frame.height))
+        for plan in drawPlans {
+            let cgY = totalHeight - plan.yFromTop - plan.crop.height
+            ctx.draw(plan.crop, in: CGRect(x: 0, y: cgY, width: w, height: plan.crop.height))
         }
         return ctx.makeImage()
     }
 
-    private static func findVerticalOverlap(top: CGImage, bottom: CGImage) -> Int {
+    public static func findVerticalOverlap(top: CGImage, bottom: CGImage) -> Int {
         let h = min(top.height, bottom.height)
         let w = min(top.width, bottom.width)
         guard h > 30, w > 30,
@@ -297,17 +286,22 @@ public final class ScrollingCaptureManager {
 
         let bprTop = top.bytesPerRow
         let bprBot = bottom.bytesPerRow
-        let sampleXStep = max(4, w / 32)
-        let minSearch = max(24, Int(Double(h) * 0.15))
-        let maxSearch = min(h - 10, Int(Double(h) * 0.88))
+        // Ignore outermost 4% horizontal edges (scrollbars)
+        let xStart = max(0, Int(Double(w) * 0.04))
+        let xEnd = min(w, Int(Double(w) * 0.96))
+        let sampleXStep = max(4, (xEnd - xStart) / 36)
+        let minSearch = max(24, Int(Double(h) * 0.12))
+        let maxSearch = min(h - 10, Int(Double(h) * 0.90))
+        guard maxSearch >= minSearch else { return 0 }
 
         var bestOverlap = 0
         var bestMeanDiff = Double.greatestFiniteMagnitude
 
-        for overlap in stride(from: maxSearch, through: minSearch, by: 2) {
+        // Step downward from largest overlap to smallest using a NEGATIVE stride
+        for overlap in stride(from: maxSearch, through: minSearch, by: -2) {
             var diff = 0
             var samples = 0
-            let rowsToCheck = min(40, overlap)
+            let rowsToCheck = min(44, overlap)
             let rowStep = max(1, overlap / rowsToCheck)
 
             for r in stride(from: 0, to: overlap, by: rowStep) {
@@ -315,7 +309,7 @@ public final class ScrollingCaptureManager {
                 let yBot = r
                 let rowTop = yTop * bprTop
                 let rowBot = yBot * bprBot
-                for x in stride(from: 0, to: w, by: sampleXStep) {
+                for x in stride(from: xStart, to: xEnd, by: sampleXStep) {
                     let iTop = rowTop + x * 4
                     let iBot = rowBot + x * 4
                     if iTop + 2 < topData.count && iBot + 2 < botData.count {
@@ -333,7 +327,8 @@ public final class ScrollingCaptureManager {
                 bestOverlap = overlap
             }
         }
-        return bestOverlap
+        // Only accept overlap if pixels actually match closely; otherwise treat as non-overlapping
+        return bestMeanDiff < 18.0 ? bestOverlap : 0
     }
 
     private func installEscMonitors() {
@@ -355,6 +350,40 @@ public final class ScrollingCaptureManager {
     private func removeEscMonitors() {
         if let l = localEscMonitor { NSEvent.removeMonitor(l); localEscMonitor = nil }
         if let g = globalEscMonitor { NSEvent.removeMonitor(g); globalEscMonitor = nil }
+    }
+}
+
+private final class ScrollingHUDState: ObservableObject {
+    @Published var frameCount: Int = 0
+}
+
+private struct ScrollingProgressHUDView: View {
+    @ObservedObject var state: ScrollingHUDState
+    let onDone: () -> Void
+
+    var body: some View {
+        HStack(spacing: 10) {
+            ProgressView()
+                .scaleEffect(0.65)
+                .frame(width: 16, height: 16)
+            Text(state.frameCount > 0 ? "Scrolling · \(state.frameCount)" : "Scrolling...")
+                .font(.system(size: 12.5, weight: .medium))
+                .foregroundColor(.white)
+            Spacer()
+            Button("Done", action: onDone)
+                .buttonStyle(.borderedProminent)
+                .controlSize(.small)
+        }
+        .padding(.horizontal, 14)
+        .frame(width: 240, height: 44)
+        .background(
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .fill(Color(white: 0.12).opacity(0.90))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .stroke(Color.white.opacity(0.16), lineWidth: 0.8)
+        )
     }
 }
 

@@ -1398,15 +1398,16 @@ public struct ScreenshotEditorRootView: View {
                 }
             }
 
+            let detectedBoxes = boxes
             await MainActor.run {
-                if boxes.isEmpty {
+                if detectedBoxes.isEmpty {
                     ToastHUDController.shared.showSimpleToast(
                         message: "No sensitive info detected",
                         icon: "checkmark.shield"
                     )
                 } else {
                     state.pushUndoSnapshot()
-                    for b in boxes {
+                    for b in detectedBoxes {
                         let ann = CanvasAnnotation(
                             tool: .blur,
                             startPoint: CGPoint(x: b.minX, y: b.minY),
@@ -1416,7 +1417,7 @@ public struct ScreenshotEditorRootView: View {
                     }
                     state.onCanvasMutated?()
                     ToastHUDController.shared.showSimpleToast(
-                        message: "Blurred \(boxes.count) sensitive item\(boxes.count == 1 ? "" : "s")",
+                        message: "Blurred \(detectedBoxes.count) sensitive item\(detectedBoxes.count == 1 ? "" : "s")",
                         icon: "eye.slash.fill"
                     )
                 }

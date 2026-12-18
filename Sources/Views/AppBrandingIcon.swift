@@ -1,5 +1,6 @@
 import SwiftUI
 import AppKit
+import UniformTypeIdentifiers
 
 public struct AppBrandingIcon: View {
     public var size: CGFloat
@@ -76,7 +77,7 @@ public struct NativeAppIconView: View {
                 return NSWorkspace.shared.icon(forFile: path)
             }
         }
-        return NSWorkspace.shared.icon(forFileType: "app")
+        return NSWorkspace.shared.icon(for: .applicationBundle)
     }
 
     public var body: some View {
